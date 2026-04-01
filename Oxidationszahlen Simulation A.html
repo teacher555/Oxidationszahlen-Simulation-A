@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemie: Die großen 15 - Oxidationszahlen</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f0f2f5;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: #1e293b; padding: 10px; }
+        .wrapper { max-width: 650px; margin: 10px auto; background: white; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 25px; }
+        
+        .mol-box { border: 2px solid #e2e8f0; border-radius: 12px; margin: 15px 0; display: flex; justify-content: center; align-items: center; min-height: 220px; background: #fff; }
+        .atom { font-size: 24px; font-weight: bold; font-family: Arial; }
+        .target { fill: none; stroke: #f59e0b; stroke-width: 3; stroke-dasharray: 5; }
+
+        .step-container { margin-top: 20px; }
+        .step-box { background: #f8fafc; padding: 15px; border-radius: 12px; border-left: 6px solid #cbd5e0; margin-bottom: 10px; transition: all 0.3s ease; }
+        .step-box.active { border-left-color: var(--primary); background: #eff6ff; }
+        .step-box.completed { border-left-color: var(--success); opacity: 0.9; }
+        
+        .step-title { font-weight: bold; margin-bottom: 8px; display: block; color: #475569; }
+        .history-text { color: var(--success); font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+
+        input { width: 80px; padding: 8px; border: 2px solid #cbd5e0; border-radius: 8px; text-align: center; font-size: 1.1rem; outline: none; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-left: 10px; }
+        button:hover { background: #2563eb; }
+        button:disabled { background: #cbd5e0; cursor: not-allowed; }
+
+        .hidden { display: none; }
+        .feedback { font-weight: bold; margin-top: 5px; font-size: 0.9rem; }
+        .nav { font-size: 0.9rem; color: #64748b; margin-bottom: 10px; font-weight: bold; display: flex; justify-content: space-between;}
+    </style>
+</head>
+<body>
+
+<div class="wrapper" id="main-content">
+    <div class="nav">
+        <span id="prog">Aufgabe 1/15</span>
+        <span id="mol-name" style="color: var(--primary);">Molekülname</span>
+    </div>
+
+    <div class="mol-box" id="stage"></div>
+
+    <div class="step-container">
+        <div id="box1" class="step-box active">
+            <span class="step-title">Schritt 1: Formale Zuteilung</span>
+            <p style="margin: 5px 0;">Wie viele Elektronen werden dem markierten Atom formal zugeteilt (EN-Vergleich)?</p>
+            <input type="number" id="in1">
+            <button id="btn1" onclick="checkStep1()">Prüfen</button>
+            <div id="msg1" class="feedback"></div>
+        </div>
+
+        <div id="box2" class="step-box hidden">
+            <span class="step-title">Schritt 2: Neutralzustand (PSE)</span>
+            <div id="hist1" class="history-text"></div>
+            <p style="margin: 5px 0;">Wie viele Außenelektronen hat dieses Atom im neutralen Zustand laut PSE?</p>
+            <input type="number" id="in2">
+            <button id="btn2" onclick="checkStep2()">Prüfen</button>
+            <div id="msg2" class="feedback"></div>
+        </div>
+
+        <div id="box3" class="step-box hidden">
+            <span class="step-title">Schritt 3: Differenzbildung</span>
+            <div id="hist2" class="history-text"></div>
+            <p style="margin: 5px 0;">Berechne die Differenz (PSE-Zahl minus zugeteilte Elektronen):</p>
+            <input type="number" id="in3">
+            <button id="btn3" onclick="checkStep3()">Abschließen</button>
+            <div id="msg3" class="feedback"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = [
+        { n: "Methan (CH4)", e: 8, pse: 4, ox: -4, svg: `<svg width="200" height="180"><circle cx="100" cy="90" r="25" class="target"/><text x="92" y="98" class="atom">C</text><line x1="100" y1="65" x2="100" y2="45" stroke="#000" stroke-width="2"/><text x="92" y="38" class="atom">H</text><line x1="100" y1="115" x2="100" y2="135" stroke="#000" stroke-width="2"/><text x="92" y="158" class="atom">H</text><line x1="72" y1="90" x2="50" y2="90" stroke="#000" stroke-width="2"/><text x="28" y="98" class="atom">H</text><line x1="128" y1="90" x2="150" y2="90" stroke="#000" stroke-width="2"/><text x="158" y="98" class="atom">H</text></svg>` },
+        { n: "Ethen (C2H4)", e: 6, pse: 4, ox: -2, svg: `<svg width="220" height="160"><circle cx="80" cy="80" r="25" class="target"/><text x="72" y="88" class="atom">C</text><line x1="102" y1="75" x2="135" y2="75" stroke="#000" stroke-width="2.5"/><line x1="102" y1="85" x2="135" y2="85" stroke="#000" stroke-width="2.5"/><text x="145" y="88" class="atom">C</text><line x1="58" y1="68" x2="42" y2="52" stroke="#000" stroke-width="2"/><text x="22" y="48" class="atom">H</text><line x1="58" y1="92" x2="42" y2="108" stroke="#000" stroke-width="2"/><text x="22" y="125" class="atom">H</text><line x1="165" y1="68" x2="181" y2="52" stroke="#000" stroke-width="2"/><text x="188" y="48" class="atom">H</text><line x1="165" y1="92" x2="181" y2="108" stroke="#000" stroke-width="2"/><text x="188" y="125" class="atom">H</text></svg>` },
+        { n: "Ethin (C2H2)", e: 5, pse: 4, ox: -1, svg: `<svg width="200" height="100"><circle cx="70" cy="50" r="25" class="target"/><text x="62" y="58" class="atom">C</text><line x1="95" y1="42" x2="125" y2="42" stroke="#000" stroke-width="2"/><line x1="95" y1="50" x2="125" y2="50" stroke="#000" stroke-width="2"/><line x1="95" y1="58" x2="125" y2="58" stroke="#000" stroke-width="2"/><text x="135" y="58" class="atom">C</text><line x1="45" y1="50" x2="25" y2="50" stroke="#000" stroke-width="2"/><text x="5" y="58" class="atom">H</text></svg>` },
+        { n: "Methanol (CH3OH)", e: 6, pse: 4, ox: -2, svg: `<svg width="200" height="160"><circle cx="100" cy="80" r="25" class="target"/><text x="92" y="88" class="atom">C</text><line x1="125" y1="80" x2="155" y2="80" stroke="red" stroke-width="2"/><text x="165" y="88" class="atom" fill="red">O</text><line x1="100" y1="55" x2="100" y2="35" stroke="#000" stroke-width="2"/><text x="92" y="30" class="atom">H</text><line x1="75" y1="80" x2="55" y2="80" stroke="#000" stroke-width="2"/><text x="35" y="88" class="atom">H</text><line x1="100" y1="105" x2="100" y2="125" stroke="#000" stroke-width="2"/><text x="92" y="145" class="atom">H</text></svg>` },
+        { n: "Formaldehyd (CH2O)", e: 4, pse: 4, ox: 0, svg: `<svg width="200" height="160"><circle cx="100" cy="90" r="25" class="target"/><text x="92" y="98" class="atom">C</text><line x1="96" y1="65" x2="96" y2="40" stroke="red" stroke-width="2.5"/><line x1="104" y1="65" x2="104" y2="40" stroke="red" stroke-width="2.5"/><text x="91" y="32" class="atom" fill="red">O</text><line x1="75" y1="110" x2="55" y2="130" stroke="#000" stroke-width="2"/><text x="35" y="145" class="atom">H</text><line x1="125" y1="110" x2="145" y2="130" stroke="#000" stroke-width="2"/><text x="150" y="145" class="atom">H</text></svg>` },
+        { n: "Ameisensäure (HCOOH)", e: 2, pse: 4, ox: 2, svg: `<svg width="200" height="160"><circle cx="80" cy="80" r="25" class="target"/><text x="72" y="88" class="atom">C</text><line x1="76" y1="55" x2="76" y2="30" stroke="red" stroke-width="2.5"/><line x1="84" y1="55" x2="84" y2="30" stroke="red" stroke-width="2.5"/><text x="72" y="25" class="atom" fill="red">O</text><line x1="105" y1="80" x2="135" y2="80" stroke="red" stroke-width="2.5"/><text x="145" y="88" class="atom" fill="red">O</text><line x1="55" y1="80" x2="35" y2="80" stroke="#000" stroke-width="2"/><text x="15" y="88" class="atom">H</text></svg>` },
+        { n: "Kohlendioxid (CO2)", e: 0, pse: 4, ox: 4, svg: `<svg width="220" height="100"><circle cx="110" cy="50" r="25" class="target"/><text x="102" y="58" class="atom">C</text><line x1="75" y1="45" x2="90" y2="45" stroke="red" stroke-width="2.5"/><line x1="75" y1="55" x2="90" y2="55" stroke="red" stroke-width="2.5"/><text x="50" y="58" class="atom" fill="red">O</text><line x1="130" y1="45" x2="145" y2="45" stroke="red" stroke-width="2.5"/><line x1="130" y1="55" x2="145" y2="55" stroke="red" stroke-width="2.5"/><text x="155" y="58" class="atom" fill="red">O</text></svg>` },
+        { n: "Chlormethan (CH3Cl)", e: 6, pse: 4, ox: -2, svg: `<svg width="200" height="180"><circle cx="100" cy="95" r="25" class="target"/><text x="92" y="103" class="atom">C</text><line x1="100" y1="70" x2="100" y2="45" stroke="green" stroke-width="2"/><text x="90" y="40" class="atom" fill="green">Cl</text><line x1="75" y1="95" x2="55" y2="95" stroke="#000" stroke-width="2"/><text x="35" y="103" class="atom">H</text><line x1="125" y1="95" x2="145" y2="95" stroke="#000" stroke-width="2"/><text x="155" y="103" class="atom">H</text></svg>` },
+        { n: "Ammoniak (NH3)", e: 8, pse: 5, ox: -3, svg: `<svg width="200" height="180"><circle cx="100" cy="90" r="25" class="target"/><text x="92" y="98" class="atom">N</text><line x1="100" y1="65" x2="100" y2="45" stroke="#000" stroke-width="2"/><text x="92" y="38" class="atom">H</text><line x1="72" y1="90" x2="50" y2="90" stroke="#000" stroke-width="2"/><text x="28" y="98" class="atom">H</text><line x1="128" y1="90" x2="150" y2="90" stroke="#000" stroke-width="2"/><text x="158" y="98" class="atom">H</text></svg>` },
+        { n: "Wasser (H2O)", e: 8, pse: 6, ox: -2, svg: `<svg width="200" height="150"><circle cx="100" cy="80" r="25" class="target"/><text x="92" y="88" class="atom" fill="red">O</text><line x1="80" y1="100" x2="60" y2="120" stroke="#000" stroke-width="2"/><text x="40" y="135" class="atom">H</text><line x1="120" y1="100" x2="140" y2="120" stroke="#000" stroke-width="2"/><text x="150" y="135" class="atom">H</text></svg>` },
+        { n: "Schwefelwasserstoff (H2S)", e: 8, pse: 6, ox: -2, svg: `<svg width="200" height="150"><circle cx="100" cy="80" r="25" class="target"/><text x="92" y="88" class="atom" fill="#b8860b">S</text><line x1="72" y1="80" x2="50" y2="80" stroke="#000" stroke-width="2"/><text x="30" y="88" class="atom">H</text><line x1="128" y1="80" x2="150" y2="80" stroke="#000" stroke-width="2"/><text x="158" y="88" class="atom">H</text></svg>` },
+        { n: "Blausäure (HCN)", e: 2, pse: 4, ox: 2, svg: `<svg width="200" height="100"><circle cx="100" cy="50" r="25" class="target"/><text x="92" y="58" class="atom">C</text><line x1="75" y1="50" x2="55" y2="50" stroke="#000" stroke-width="2"/><text x="35" y="58" class="atom">H</text><line x1="125" y1="42" x2="155" y2="42" stroke="blue" stroke-width="2"/><line x1="125" y1="50" x2="155" y2="50" stroke="blue" stroke-width="2"/><line x1="125" y1="58" x2="155" y2="58" stroke="blue" stroke-width="2"/><text x="165" y="58" class="atom" fill="blue">N</text></svg>` },
+        { n: "Ethanol (C-Atom 1)", e: 7, pse: 4, ox: -3, svg: `<svg width="240" height="160"><circle cx="70" cy="80" r="25" class="target"/><text x="62" y="88" class="atom">C</text><line x1="95" y1="80" x2="125" y2="80" stroke="#000" stroke-width="2"/><text x="135" y="88" class="atom">C</text><line x1="160" y1="80" x2="185" y2="80" stroke="red" stroke-width="2"/><text x="195" y="88" class="atom" fill="red">O</text><line x1="70" y1="55" x2="70" y2="35" stroke="#000" stroke-width="2"/><text x="62" y="30" class="atom">H</text><line x1="70" y1="105" x2="70" y2="125" stroke="#000" stroke-width="2"/><text x="62" y="145" class="atom">H</text><line x1="45" y1="80" x2="25" y2="80" stroke="#000" stroke-width="2"/><text x="5" y="88" class="atom">H</text></svg>` },
+        { n: "Fluormethan (CH3F)", e: 6, pse: 4, ox: -2, svg: `<svg width="200" height="180"><circle cx="100" cy="95" r="25" class="target"/><text x="92" y="103" class="atom">C</text><line x1="100" y1="70" x2="100" y2="45" stroke="#ff00ff" stroke-width="2"/><text x="92" y="40" class="atom" fill="#ff00ff">F</text><line x1="75" y1="95" x2="55" y2="95" stroke="#000" stroke-width="2"/><text x="35" y="103" class="atom">H</text><line x1="125" y1="95" x2="145" y2="95" stroke="#000" stroke-width="2"/><text x="155" y="103" class="atom">H</text><line x1="100" y1="120" x2="100" y2="140" stroke="#000" stroke-width="2"/><text x="92" y="160" class="atom">H</text></svg>` },
+        { n: "Trichlormethan (CHCl3)", e: 2, pse: 4, ox: 2, svg: `<svg width="200" height="180"><circle cx="100" cy="95" r="25" class="target"/><text x="92" y="103" class="atom">C</text><line x1="100" y1="70" x2="100" y2="45" stroke="green" stroke-width="2"/><text x="90" y="40" class="atom" fill="green">Cl</text><line x1="75" y1="95" x2="55" y2="95" stroke="green" stroke-width="2"/><text x="30" y="103" class="atom" fill="green">Cl</text><line x1="125" y1="95" x2="145" y2="95" stroke="green" stroke-width="2"/><text x="155" y="103" class="atom" fill="green">Cl</text><line x1="100" y1="120" x2="100" y2="140" stroke="#000" stroke-width="2"/><text x="92" y="160" class="atom">H</text></svg>` }
+    ];
+
+    let currentIdx = 0;
+
+    function render() {
+        const item = data[currentIdx];
+        document.getElementById('prog').innerText = `Aufgabe ${currentIdx + 1}/${data.length}`;
+        document.getElementById('mol-name').innerText = item.n;
+        document.getElementById('stage').innerHTML = item.svg;
+        
+        resetStep(1);
+        resetStep(2);
+        resetStep(3);
+        document.getElementById('box2').classList.add('hidden');
+        document.getElementById('box3').classList.add('hidden');
+        document.getElementById('box1').className = 'step-box active';
+    }
+
+    function resetStep(n) {
+        document.getElementById('in' + n).value = "";
+        document.getElementById('in' + n).disabled = false;
+        document.getElementById('btn' + n).disabled = false;
+        document.getElementById('msg' + n).innerText = "";
+        if(document.getElementById('hist' + (n-1))) document.getElementById('hist' + (n-1)).innerText = "";
+    }
+
+    function checkStep1() {
+        const val = parseInt(document.getElementById('in1').value);
+        if (val === data[currentIdx].e) {
+            document.getElementById('msg1').innerText = "Richtig!";
+            document.getElementById('msg1').style.color = "var(--success)";
+            document.getElementById('in1').disabled = true;
+            document.getElementById('btn1').disabled = true;
+            document.getElementById('box1').className = "step-box completed";
+            
+            document.getElementById('hist1').innerText = "Zugeordnete Elektronen: " + val;
+            document.getElementById('box2').classList.remove('hidden');
+            document.getElementById('box2').className = "step-box active";
+        } else {
+            document.getElementById('msg1').innerText = "Falsch. Vergleiche die EN-Werte!";
+            document.getElementById('msg1').style.color = "var(--error)";
+        }
+    }
+
+    function checkStep2() {
+        const val = parseInt(document.getElementById('in2').value);
+        if (val === data[currentIdx].pse) {
+            document.getElementById('msg2').innerText = "Richtig!";
+            document.getElementById('msg2').style.color = "var(--success)";
+            document.getElementById('in2').disabled = true;
+            document.getElementById('btn2').disabled = true;
+            document.getElementById('box2').className = "step-box completed";
+            
+            document.getElementById('hist2').innerText = "Elektronen laut PSE: " + val;
+            document.getElementById('box3').classList.remove('hidden');
+            document.getElementById('box3').className = "step-box active";
+        } else {
+            document.getElementById('msg2').innerText = "Falsch. Schau in die Hauptgruppe des Atoms.";
+            document.getElementById('msg2').style.color = "var(--error)";
+        }
+    }
+
+    function checkStep3() {
+        const val = parseInt(document.getElementById('in3').value);
+        if (val === data[currentIdx].ox) {
+            document.getElementById('msg3').innerText = "Perfekt!";
+            document.getElementById('msg3').style.color = "var(--success)";
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < data.length) render();
+                else {
+                    document.getElementById('main-content').innerHTML = `
+                        <div style="text-align:center; padding: 40px;">
+                            <h2 style="color: var(--success);">Glückwunsch! 🏆</h2>
+                            <p>Du hast alle 15 Moleküle erfolgreich analysiert.</p>
+                            <button onclick="location.reload()">Neustart</button>
+                        </div>`;
+                }
+            }, 1200);
+        } else {
+            document.getElementById('msg3').innerText = "Rechenfehler! PSE-Zahl minus zugeteilte Elektronen.";
+            document.getElementById('msg3').style.color = "var(--error)";
+        }
+    }
+
+    render();
+</script>
+</body>
+</html>
